@@ -677,6 +677,20 @@ public:
 	 * @note Ensure that the event structure is properly initialized before calling this function.
 	 */
 	int analyze_sta_assoc_event(em_bus_event_t *evt, em_cmd_t *cmd[]);
+
+	/**!
+	 * @brief Updates the backhaul link state of the remote agents from a STA (dis)association event.
+	 *
+	 * An agent is disconnected when its backhaul STA disassociates from the BSS of its parent, and
+	 * connected again when that STA associates or when the agent itself reports an event. A
+	 * disconnected agent, and every device behind it, is left out of the published topology.
+	 *
+	 * @param[in] reporter Data model of the agent that reported the event
+	 * @param[in] event The (dis)association event
+	 *
+	 * @note Runs on the controller event thread, like the topology publication.
+	 */
+	void update_agent_backhaul_state(dm_easy_mesh_t *reporter, const em_client_assoc_event_t &event);
     
 	/**!
 	 * @brief Analyzes the client association event and command.

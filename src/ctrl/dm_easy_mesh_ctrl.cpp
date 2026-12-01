@@ -3456,6 +3456,35 @@ int dm_easy_mesh_ctrl_t::analyze_config_renew(em_bus_event_t *evt, em_cmd_t *pcm
     return num;
 }
 
+void dm_easy_mesh_ctrl_t::update_agent_backhaul_state(dm_easy_mesh_t *reporter, const em_client_assoc_event_t &event)
+{
+    dm_easy_mesh_t *dm;
+
+    // An agent that reports an event is reachable, whatever its backhaul STA last did.
+    if (reporter->is_bh_disconnected() == true) {
+        reporter->set_bh_disconnected(false);
+        em_printfout("Agent %s reported an event, backhaul connected",
+            util::mac_to_string(reporter->get_agent_al_interface_mac()).c_str());
+    }
+
+    for (dm = get_first_dm(); dm != NULL; dm = get_next_dm(dm)) {
+        // The colocated agent shares the controller device, it has no backhaul link to lose.
+        if ((dm->is_controller() == true) || (dm->get_colocated() == true) || (dm == reporter) ||
+                (dm->is_bsta_mac(event.cli_mac_address) == false)) {
+            continue;
+        }
+
+        if (dm->apply_bsta_assoc_event(event) == true) {
+            em_printfout("Agent %s backhaul sta %s %s bssid %s: agent %s",
+                util::mac_to_string(dm->get_agent_al_interface_mac()).c_str(),
+                util::mac_to_string(event.cli_mac_address).c_str(),
+                (event.assoc_event == true) ? "associated to" : "disassociated from",
+                util::mac_to_string(event.bssid).c_str(),
+                (dm->is_bh_disconnected() == true) ? "disconnected" : "connected");
+        }
+    }
+}
+
 int dm_easy_mesh_ctrl_t::analyze_sta_assoc_event(em_bus_event_t *evt, em_cmd_t *pcmd[])
 {
     mac_addr_str_t  dev_mac_str, sta_mac_str, bss_mac_str, radio_mac_str;
@@ -3499,6 +3528,9 @@ int dm_easy_mesh_ctrl_t::analyze_sta_assoc_event(em_bus_event_t *evt, em_cmd_t *
     }
 
     pdm->set_topo_state(true);
+
+    // The topology publication of this command reports an agent whose backhaul STA left or came back.
+    update_agent_backhaul_state(pdm, params->assoc);
 
     if (params->assoc.assoc_event == false) {
         pdm->apply_sta_disassociation(params->assoc);

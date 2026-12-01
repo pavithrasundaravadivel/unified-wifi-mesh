@@ -4360,6 +4360,55 @@ void dm_easy_mesh_t::apply_sta_disassociation(const em_client_assoc_event_t &eve
     set_db_cfg_param(db_cfg_type_sta_list_update, "");
 }
 
+bool dm_easy_mesh_t::is_bsta_mac(const mac_address_t mac)
+{
+    if (memcmp(mac, ZERO_MAC_ADDR, sizeof(mac_address_t)) == 0) {
+        return false;
+    }
+
+    if (memcmp(m_device.m_device_info.backhaul_sta, mac, sizeof(mac_address_t)) == 0) {
+        return true;
+    }
+
+    for (unsigned int i = 0; i < m_num_radios; i++) {
+        if (memcmp(m_radio[i].m_radio_info.backhaul_sta, mac, sizeof(mac_address_t)) == 0) {
+            return true;
+        }
+    }
+
+    for (unsigned int i = 0; i < m_num_bss; i++) {
+        const em_bss_info_t *bss = &m_bss[i].m_bss_info;
+        if ((bss->vap_mode == em_vap_mode_sta) && (memcmp(bss->sta_mac, mac, sizeof(mac_address_t)) == 0)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool dm_easy_mesh_t::apply_bsta_assoc_event(const em_client_assoc_event_t &event)
+{
+    bool changed;
+
+    if (event.assoc_event) {
+        changed = m_bh_disconnected;
+        memcpy(m_bh_assoc_bssid, event.bssid, sizeof(mac_address_t));
+        m_bh_disconnected = false;
+        return changed;
+    }
+
+    // The STA already associated to another BSS, this disassociation is a late report of the old link.
+    if ((memcmp(m_bh_assoc_bssid, ZERO_MAC_ADDR, sizeof(mac_address_t)) != 0) &&
+            (memcmp(m_bh_assoc_bssid, event.bssid, sizeof(mac_address_t)) != 0)) {
+        return false;
+    }
+
+    changed = !m_bh_disconnected;
+    memset(m_bh_assoc_bssid, 0, sizeof(mac_address_t));
+    m_bh_disconnected = true;
+    return changed;
+}
+
 void dm_easy_mesh_t::apply_sta_cap_to_maps(const char *key, em_sta_info_t *info)
 {
     // Write to m_sta_assoc_map for DB persistence on the next update_tables() flush.
