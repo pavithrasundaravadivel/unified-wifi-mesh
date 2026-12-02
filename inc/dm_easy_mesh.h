@@ -53,9 +53,6 @@ class dm_easy_mesh_t {
     unsigned int ssid_mismatch_check_time = 0;
     unsigned int last_topo_query_sent_time = 0;
     bool m_is_ctlr = false;
-    // Backhaul link of a remote agent, kept from the (dis)association events of its backhaul STA.
-    bool m_bh_disconnected = false;
-    mac_address_t m_bh_assoc_bssid = {};
     // Guards station maps and associated-STA-MLD rows shared between manager and radio threads.
     std::mutex m_sta_map_mutex;
 
@@ -107,8 +104,6 @@ public:
 
 	bool get_topo_state() { return m_topo_changed; }
 	void set_topo_state(bool state) { m_topo_changed = state; }
-	bool is_bh_disconnected() const { return m_bh_disconnected; }
-	void set_bh_disconnected(bool disconnected) { m_bh_disconnected = disconnected; }
 	void set_id() { m_instance_num = ++s_counter; }
 	int get_id() const { return m_instance_num; }
 	void set_ssid_mismatch_check_time(unsigned int time) { ssid_mismatch_check_time = time; }
@@ -1736,27 +1731,6 @@ public:
 	void apply_sta_cap_to_maps(const char *key, em_sta_info_t *info);
 	void apply_sta_disassociation(const em_client_assoc_event_t &event);
 	void apply_sta_mld_association(const em_assoc_sta_mld_info_t &info);
-
-	/**!
-	 * @brief Tells whether a MAC address is a backhaul STA of this agent.
-	 *
-	 * @param[in] mac MAC address to look up
-	 *
-	 * @returns true if it is the device, radio or sta-mode backhaul BSS backhaul STA MAC
-	 */
-	bool is_bsta_mac(const mac_address_t mac);
-
-	/**!
-	 * @brief Applies an association event of this agent's backhaul STA to its backhaul link state.
-	 *
-	 * A disassociation from a BSS other than the one the STA last associated to is stale
-	 * (the STA already moved on) and is ignored.
-	 *
-	 * @param[in] event (Dis)association event reported for the backhaul STA
-	 *
-	 * @returns true if the agent went from connected to disconnected or back
-	 */
-	bool apply_bsta_assoc_event(const em_client_assoc_event_t &event);
 
 	// Agent station-map access shared between manager and radio threads; each call takes the map lock.
 	void merge_assoc_sta_updates(dm_easy_mesh_t &src);

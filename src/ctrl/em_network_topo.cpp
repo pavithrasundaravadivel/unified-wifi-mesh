@@ -34,7 +34,6 @@ extern em_network_topo_t *g_network_topology;
 void em_network_topo_t::encode(cJSON *parent)
 {
 	cJSON *dev_obj, *child_obj, *radio_list_obj, *radio_obj, *bss_list_obj, *bss_obj, *bh_obj, *sta_list_obj;
-	dm_easy_mesh_t *child_dm;
 	unsigned int i, j;
 
 	if (m_data_model == NULL) {
@@ -91,13 +90,6 @@ void em_network_topo_t::encode(cJSON *parent)
 	bh_obj = cJSON_GetObjectItem(dev_obj, "Backhaul");
 	child_obj = cJSON_AddArrayToObject(bh_obj, "Child");
 	for (i = 0; i < m_num_topologies; i++) {
-		child_dm = m_topology[i]->get_data_model();
-		// The backhaul of this agent is down, nothing behind it is reachable either.
-		if ((child_dm != NULL) && (child_dm->is_bh_disconnected() == true)) {
-			em_printfout("Backhaul of dev_mac:%s is down, not in topology",
-				util::mac_to_string(child_dm->m_device.m_device_info.intf.mac).c_str());
-			continue;
-		}
 		if (child_obj != NULL) {
 			m_topology[i]->encode(child_obj);
 		}
