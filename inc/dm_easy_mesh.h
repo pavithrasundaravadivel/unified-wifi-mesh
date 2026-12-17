@@ -1730,6 +1730,8 @@ public:
 	// Station-map mutations must run on the controller event thread.
 	void apply_sta_cap_to_maps(const char *key, em_sta_info_t *info);
 	void apply_sta_disassociation(const em_client_assoc_event_t &event);
+	// A non-MLO station is on one BSS at a time: clears its association on every other BSS.
+	void apply_sta_roam(const em_client_assoc_event_t &event);
 	void apply_sta_mld_association(const em_assoc_sta_mld_info_t &info);
 
 	// Agent station-map access shared between manager and radio threads; each call takes the map lock.

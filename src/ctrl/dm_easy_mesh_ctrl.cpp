@@ -3506,6 +3506,13 @@ int dm_easy_mesh_ctrl_t::analyze_sta_assoc_event(em_bus_event_t *evt, em_cmd_t *
 
     is_ap_mld = pdm->is_ap_mld_mac(params->assoc.bssid);
 
+    if ((params->assoc.assoc_event == true) && (is_ap_mld == false)) {
+        // The old BSS may be on another device that never reported the client leaving.
+        for (dm_easy_mesh_t *other = get_first_dm(); other != NULL; other = get_next_dm(other)) {
+            other->apply_sta_roam(params->assoc);
+        }
+    }
+
     if (is_ap_mld == false) {
         em_printfout("bssid=%s is not AP-MLD MAC, using direct BSS lookup for STA assoc event", bss_mac_str);
         found = false;

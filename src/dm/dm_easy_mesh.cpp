@@ -4360,6 +4360,26 @@ void dm_easy_mesh_t::apply_sta_disassociation(const em_client_assoc_event_t &eve
     set_db_cfg_param(db_cfg_type_sta_list_update, "");
 }
 
+void dm_easy_mesh_t::apply_sta_roam(const em_client_assoc_event_t &event)
+{
+    bool updated = false;
+    dm_sta_t *sta = static_cast<dm_sta_t *>(hash_map_get_first(m_sta_map));
+    while (sta != NULL) {
+        if (memcmp(sta->m_sta_info.id, event.cli_mac_address, sizeof(mac_address_t)) == 0 &&
+                sta->m_sta_info.associated &&
+                memcmp(sta->m_sta_info.bssid, event.bssid, sizeof(bssid_t)) != 0) {
+            em_sta_info_t row = sta->m_sta_info;
+            row.associated = false;
+            apply_sta_association_row(this, row);
+            updated = true;
+        }
+        sta = static_cast<dm_sta_t *>(hash_map_get_next(m_sta_map, sta));
+    }
+    if (updated) {
+        set_db_cfg_param(db_cfg_type_sta_list_update, "");
+    }
+}
+
 void dm_easy_mesh_t::apply_sta_cap_to_maps(const char *key, em_sta_info_t *info)
 {
     // Write to m_sta_assoc_map for DB persistence on the next update_tables() flush.
