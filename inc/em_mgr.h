@@ -601,6 +601,17 @@ public:
 	 * @note Only the controller publishes the event; the default does nothing.
 	 */
 	virtual void publish_metrics_updated(dm_easy_mesh_t *dm) { (void) dm; }
+
+	/**!
+	 * @brief Reports the stations an agent listed in a complete AP Metrics Response.
+	 *
+	 * @param[in] dm The data model the AP Metrics Response was stored in.
+	 * @param[in] stas The stations the agent reported as associated.
+	 * @param[in] num_stas Number of entries in stas.
+	 *
+	 * @note Only the controller uses the report; the default does nothing.
+	 */
+	virtual void publish_reported_stas(dm_easy_mesh_t *dm, const em_reported_sta_t *stas, unsigned int num_stas) { (void) dm; (void) stas; (void) num_stas; }
     
 	/**!
 	 * @brief Retrieves the first data model from the list.

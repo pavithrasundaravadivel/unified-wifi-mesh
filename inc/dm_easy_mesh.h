@@ -1732,6 +1732,8 @@ public:
 	void apply_sta_disassociation(const em_client_assoc_event_t &event);
 	// A non-MLO station is on one BSS at a time: clears its association on every other BSS.
 	void apply_sta_roam(const em_client_assoc_event_t &event);
+	// Marks every associated station of this device that is not in the reported list disassociated; returns how many rows changed.
+	unsigned int expire_unreported_stas(const em_reported_sta_t *reported, unsigned int num_reported);
 	void apply_sta_mld_association(const em_assoc_sta_mld_info_t &info);
 
 	// Agent station-map access shared between manager and radio threads; each call takes the map lock.

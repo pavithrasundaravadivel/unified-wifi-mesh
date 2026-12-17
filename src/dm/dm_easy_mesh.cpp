@@ -4380,6 +4380,31 @@ void dm_easy_mesh_t::apply_sta_roam(const em_client_assoc_event_t &event)
     }
 }
 
+unsigned int dm_easy_mesh_t::expire_unreported_stas(const em_reported_sta_t *reported, unsigned int num_reported)
+{
+    unsigned int count = 0;
+    std::lock_guard<std::mutex> lock(m_sta_map_mutex);
+
+    dm_sta_t *sta = static_cast<dm_sta_t *>(hash_map_get_first(m_sta_map));
+    while (sta != NULL) {
+        bool listed = false;
+        for (unsigned int i = 0; i < num_reported && !listed; i++) {
+            listed = (memcmp(sta->m_sta_info.id, reported[i].sta, sizeof(mac_address_t)) == 0);
+        }
+        if (sta->m_sta_info.associated && !listed) {
+            em_sta_info_t row = sta->m_sta_info;
+            row.associated = false;
+            apply_sta_association_row(this, row);
+            count++;
+        }
+        sta = static_cast<dm_sta_t *>(hash_map_get_next(m_sta_map, sta));
+    }
+    if (count > 0) {
+        set_db_cfg_param(db_cfg_type_sta_list_update, "");
+    }
+    return count;
+}
+
 void dm_easy_mesh_t::apply_sta_cap_to_maps(const char *key, em_sta_info_t *info)
 {
     // Write to m_sta_assoc_map for DB persistence on the next update_tables() flush.

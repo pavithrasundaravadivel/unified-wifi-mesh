@@ -26,6 +26,7 @@
 #include "bus.h"
 #include "em_dev_test_ctrl.h"
 #include <map>
+#include <set>
 #include <string>
 
 #define EM_RECENT_DISASSOC_MAX_AGE_SEC 30
@@ -53,6 +54,10 @@ class em_ctrl_t : public em_mgr_t {
         struct timespec ts;
     } em_recent_disassoc_t;
     std::map<std::string, em_recent_disassoc_t> m_recent_disassoc;
+
+    /* Agents that onboarded again, by AL MAC. Their stations are checked against their next
+     * complete AP Metrics Response. Read and written on the controller event thread only. */
+    std::set<std::string> m_reonboarded_agents;
 	em_dev_test_t dev_test;
 
     // Persistence backend resolved from the process's command-line
@@ -497,6 +502,26 @@ public:
 	 * @param[in] evt Bus event carrying em_bus_event_type_metrics_updated_params_t.
 	 */
 	void handle_metrics_updated(em_bus_event_t *evt);
+
+	/**!
+	 * @brief Removes the stale stations of an agent that onboarded again.
+	 *
+	 * Runs on the controller event thread. The stations the agent does not list in its next
+	 * complete AP Metrics Response are marked disassociated; the ones it lists stay associated.
+	 *
+	 * @param[in] evt Bus event carrying em_bus_event_type_agent_sta_report_params_t.
+	 */
+	void handle_agent_sta_report(em_bus_event_t *evt);
+
+	/**!
+	 * @brief Flags an agent that onboards again for the station check.
+	 *
+	 * Runs on the controller event thread. A new Autoconfig Search from a known agent means it
+	 * restarted or lost its link, and it may have missed clients leaving meanwhile.
+	 *
+	 * @param[in] evt Bus event carrying em_bus_event_type_agent_reonboard_params_t.
+	 */
+	void handle_agent_reonboard(em_bus_event_t *evt);
     
 	/**!
 	 * @brief Handles the MLD reconfiguration event.
@@ -651,6 +676,15 @@ public:
 	 * @param[in] dm The data model an AP Metrics Response was stored in.
 	 */
 	void publish_metrics_updated(dm_easy_mesh_t *dm);
+
+	/**!
+	 * @brief Queues the stations an agent listed in an AP Metrics Response for the controller event thread.
+	 *
+	 * @param[in] dm The data model the AP Metrics Response was stored in.
+	 * @param[in] stas The stations the agent reported as associated.
+	 * @param[in] num_stas Number of entries in stas.
+	 */
+	void publish_reported_stas(dm_easy_mesh_t *dm, const em_reported_sta_t *stas, unsigned int num_stas) override;
 
 	/**!
 	 * @brief Retrieves the first data model in the agent list.

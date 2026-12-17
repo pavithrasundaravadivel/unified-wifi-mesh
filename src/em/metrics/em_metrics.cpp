@@ -1029,6 +1029,9 @@ int em_metrics_t::handle_ap_metrics_response(unsigned char *buff, unsigned int l
     char *errors[EM_MAX_TLV_MEMBERS] = {0};
     bssid_t bssid = {};
     bool first_client_type_seen = false;
+    em_reported_sta_t reported[EM_MAX_STA_PER_AGENT];
+    unsigned int num_reported = 0;
+    bool report_complete = true;
 
     dm = get_data_model();
 
@@ -1079,6 +1082,11 @@ int em_metrics_t::handle_ap_metrics_response(unsigned char *buff, unsigned int l
                 if (handle_assoc_sta_traffic_stats(tlv->value, bssid) != 0) {
                     em_printfout("assoc_sta_traffic_stats failed, skipping TLV");
                 }
+                if ((ntohs(tlv->len) >= sizeof(mac_address_t)) && (num_reported < EM_MAX_STA_PER_AGENT)) {
+                    memcpy(reported[num_reported++].sta, tlv->value, sizeof(mac_address_t));
+                } else {
+                    report_complete = false;
+                }
                 break;
             case em_tlv_type_assoc_sta_link_metric:
                 if (handle_assoc_sta_link_metrics_tlv(tlv->value, ntohs(tlv->len)) != 0) {
@@ -1126,6 +1134,13 @@ int em_metrics_t::handle_ap_metrics_response(unsigned char *buff, unsigned int l
     dm->set_db_cfg_param(db_cfg_type_sta_metrics_update, "");
     if (first_client_type_seen) {
         get_mgr()->publish_network_topology();
+    }
+
+    /* A response cut short or split over several CMDUs does not list every station. */
+    em_cmdu_t *cmdu = reinterpret_cast<em_cmdu_t *> (buff + sizeof(em_raw_hdr_t));
+    if (report_complete && (tmp_len >= sizeof(em_tlv_t)) && (tlv->type == em_tlv_type_eom) &&
+            (cmdu->frag_id == 0) && (cmdu->last_frag_ind == 1)) {
+        get_mgr()->publish_reported_stas(dm, reported, num_reported);
     }
 
     get_mgr()->publish_metrics_updated(dm);

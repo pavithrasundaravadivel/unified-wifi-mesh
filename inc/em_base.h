@@ -3218,6 +3218,8 @@ typedef enum {
     em_bus_event_type_topo_publish,
     em_bus_event_type_metrics_updated,
     em_bus_event_type_client_disassoc_stats,
+    em_bus_event_type_agent_sta_report,
+    em_bus_event_type_agent_reonboard,
 
     em_bus_event_type_max
 } em_bus_event_type_t;
@@ -3419,6 +3421,21 @@ typedef struct {
 typedef struct {
     mac_address_t dev;
 } em_bus_event_type_metrics_updated_params_t;
+
+typedef struct {
+    mac_address_t dev;
+} em_bus_event_type_agent_reonboard_params_t;
+
+typedef struct {
+    mac_address_t sta;
+} em_reported_sta_t;
+
+/* The stations an agent listed in a complete AP Metrics Response. */
+typedef struct {
+    mac_address_t dev;
+    unsigned int num_stas;
+    em_reported_sta_t stas[EM_MAX_STA_PER_AGENT];
+} em_bus_event_type_agent_sta_report_params_t;
 
 typedef struct {
     mac_address_t   radio;

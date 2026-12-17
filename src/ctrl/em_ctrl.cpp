@@ -1062,6 +1062,66 @@ void em_ctrl_t::handle_dirty_dm()
 	m_data_model.handle_dirty_dm();
 }
 
+void em_ctrl_t::handle_agent_reonboard(em_bus_event_t *evt)
+{
+    em_bus_event_type_agent_reonboard_params_t params;
+
+    if (evt->data_len != sizeof(params)) {
+        em_printfout("Invalid agent reonboard length: %u", evt->data_len);
+        return;
+    }
+    memcpy(&params, evt->u.raw_buff, sizeof(params));
+    if (get_data_model(GLOBAL_NET_ID, params.dev) == NULL) {
+        return;
+    }
+
+    m_reonboarded_agents.insert(util::mac_to_string(params.dev));
+    em_printfout("Agent %s onboards again, its stations are checked against its next AP Metrics Response",
+        util::mac_to_string(params.dev).c_str());
+}
+
+void em_ctrl_t::handle_agent_sta_report(em_bus_event_t *evt)
+{
+    em_bus_event_type_agent_sta_report_params_t *params =
+        reinterpret_cast<em_bus_event_type_agent_sta_report_params_t *> (evt->u.raw_buff);
+    dm_easy_mesh_t *dm;
+
+    if ((evt->data_len != sizeof(*params)) || (params->num_stas > EM_MAX_STA_PER_AGENT)) {
+        em_printfout("Invalid agent sta report length: %u", evt->data_len);
+        return;
+    }
+
+    if (m_reonboarded_agents.erase(util::mac_to_string(params->dev)) == 0) {
+        return;
+    }
+
+    if ((dm = get_data_model(GLOBAL_NET_ID, params->dev)) == NULL) {
+        return;
+    }
+
+    unsigned int num = dm->expire_unreported_stas(params->stas, params->num_stas);
+    em_printfout("Agent %s reports %u sta(s), marked %u unreported sta(s) disassociated",
+        util::mac_to_string(params->dev).c_str(), params->num_stas, num);
+    if (num > 0) {
+        publish_network_topology();
+    }
+}
+
+void em_ctrl_t::publish_reported_stas(dm_easy_mesh_t *dm, const em_reported_sta_t *stas, unsigned int num_stas)
+{
+    em_bus_event_type_agent_sta_report_params_t params;
+
+    if ((dm == NULL) || (num_stas > EM_MAX_STA_PER_AGENT)) {
+        return;
+    }
+
+    memset(&params, 0, sizeof(params));
+    memcpy(params.dev, dm->get_agent_al_interface_mac(), sizeof(mac_address_t));
+    params.num_stas = num_stas;
+    memcpy(params.stas, stas, num_stas * sizeof(em_reported_sta_t));
+    io_process(em_bus_event_type_agent_sta_report, reinterpret_cast<unsigned char *> (&params), sizeof(params));
+}
+
 void em_ctrl_t::handle_5s_tick()
 {
 	//handle_client_metrics_req();
@@ -1216,6 +1276,14 @@ void em_ctrl_t::handle_bus_event(em_bus_event_t *evt)
 
         case em_bus_event_type_metrics_updated:
             handle_metrics_updated(evt);
+            break;
+
+        case em_bus_event_type_agent_sta_report:
+            handle_agent_sta_report(evt);
+            break;
+
+        case em_bus_event_type_agent_reonboard:
+            handle_agent_reonboard(evt);
             break;
 
         case em_bus_event_type_m2_tx:
@@ -1636,6 +1704,10 @@ em_t *em_ctrl_t::find_em_for_msg_type(unsigned char *data, unsigned int len, em_
                 dm->set_db_cfg_param(db_cfg_type_device_list_update, "");
                 dm_easy_mesh_t::macbytes_to_string(dm->get_agent_al_interface_mac(), mac_str1);
                 em_printfout("[%s] Found existing data model for mac: %s net: %s emplus: %d\n", __func__, mac_str1, GLOBAL_NET_ID, is_emplus);
+
+                em_bus_event_type_agent_reonboard_params_t reonboard;
+                memcpy(reonboard.dev, dm->get_agent_al_interface_mac(), sizeof(mac_address_t));
+                io_process(em_bus_event_type_agent_reonboard, reinterpret_cast<unsigned char *> (&reonboard), sizeof(reonboard));
             }
             em = al_em;
             break;
