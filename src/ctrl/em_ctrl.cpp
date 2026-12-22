@@ -1663,6 +1663,17 @@ em_t *em_ctrl_t::get_first_radio_em(const unsigned char *agent_al_mac)
 
     if ((dm = get_data_model(GLOBAL_NET_ID, agent_al_mac)) == NULL) {
         em_printfout("Cannot find data model for agent AL MAC %s", util::mac_to_string(agent_al_mac).c_str());
+        /* The startup renew may have gone out before this agent was reachable. Ask all agents to
+         * onboard again, at most once per interval. */
+        static struct timespec last_renew = {0, 0};
+        struct timespec now;
+        util::monotonic_now(&now);
+        if ((last_renew.tv_sec == 0) || (now.tv_sec - last_renew.tv_sec >= EM_UNKNOWN_AGENT_RENEW_SEC)) {
+            em_bus_event_type_cfg_renew_params_t renew;
+            memset(&renew, 0, sizeof(renew));
+            last_renew = now;
+            io_process(em_bus_event_type_cfg_renew, reinterpret_cast<unsigned char *> (&renew), sizeof(renew));
+        }
         return NULL;
     }
     for (unsigned int i = 0; i < dm->get_num_radios(); i++) {

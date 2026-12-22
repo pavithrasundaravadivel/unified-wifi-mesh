@@ -30,6 +30,7 @@
 #include <string>
 
 #define EM_RECENT_DISASSOC_MAX_AGE_SEC 30
+#define EM_UNKNOWN_AGENT_RENEW_SEC 30
 
 #ifdef AL_SAP
 #define DATA_SOCKET_PATH "/tmp/al_data_socket"

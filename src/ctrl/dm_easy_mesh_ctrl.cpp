@@ -11947,9 +11947,15 @@ void dm_easy_mesh_ctrl_t::update_network_topology()
         if (dm->is_controller() == false) {
             std::string dev_mac_str = util::mac_to_string(dm->m_device.m_device_info.intf.mac);
             if (g_network_topology->find_topology(dm) == NULL) {
-                em_printfout("New dev_mac:%s num_bss:%d added in topology.",
-                    dev_mac_str.c_str(), dm->get_num_bss());
-                g_network_topology->add(dm);
+                if (dm->get_num_bss() == 0) {
+                    /* Without BSS its backhaul cannot be resolved and it would be placed as Ethernet.
+                     * It is added when its Topology Response updates the topology. */
+                    em_printfout("Skip dev_mac:%s, no BSS yet.", dev_mac_str.c_str());
+                } else {
+                    em_printfout("New dev_mac:%s num_bss:%d added in topology.",
+                        dev_mac_str.c_str(), dm->get_num_bss());
+                    g_network_topology->add(dm);
+                }
             } else {
                 //Update the existing topology with the latest information.
                 em_printfout("Update dev_mac:%s num_bss:%d already in topology.",
