@@ -135,7 +135,8 @@ public:
     char* get_vht_caps_str(em_ap_vht_cap_t *vht, char *buf, size_t buf_len);
     char* get_sta_ht_caps_str(char *ht_cap_hex, char *buf, size_t buf_len);
     char* get_sta_vht_caps_str(char *vht_cap_hex, char *buf, size_t buf_len);
-    bool find_sta_he_caps(em_sta_info_t *si, const unsigned char **mac_caps, const unsigned char **phy_caps);
+    bool find_sta_he_caps(em_sta_info_t *si, const unsigned char **mac_caps, const unsigned char **phy_caps, unsigned int *he_len = NULL);
+    char* get_sta_he_mcsnss_str(em_sta_info_t *si, char *buf, size_t buf_len);
     bool sta_wifi6_cap_value(em_sta_info_t *si, const char *param, bool *out);
     static std::string get_sta_measurement_report_str(const em_sta_info_t *si);
     char* get_capop_nonoper_str(em_op_class_info_t *oci, char *buf, size_t buf_len);
@@ -866,6 +867,16 @@ public:
 	 * this function.
 	 */
 	int analyze_beacon_metrics_query(em_bus_event_t *evt, em_cmd_t *pcmd[]);
+
+	/**!
+	 * @brief Analyzes the backhaul steering command.
+	 *
+	 * @param[in] evt Pointer to the event structure containing the backhaul steering command.
+	 * @param[in] cmd Array of command structures to be populated.
+	 *
+	 * @returns int Number of commands created, 0 if no change needed.
+	 */
+	int analyze_backhaul_steer(em_bus_event_t *evt, em_cmd_t *cmd[]);
 
 	/**!
 	 * @brief Resets the configuration to its default state.
