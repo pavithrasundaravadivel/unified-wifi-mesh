@@ -679,8 +679,8 @@ int em_mgr_t::init(const char *data_model_path)
 
 #ifndef TESTING
     if (!m_stp.init()) {
-        em_printfout("EM_STP: bridge STP initialization failed");
-        return -1;
+        /* STP needs EASYMESH_STP_* settings and a Linux bridge; without them only the backhaul arbitration is lost. */
+        em_printfout("EM_STP: bridge STP initialization failed, continuing without STP backhaul arbitration");
     }
 #endif
 
