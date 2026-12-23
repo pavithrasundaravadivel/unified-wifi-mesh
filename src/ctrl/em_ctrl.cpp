@@ -264,11 +264,36 @@ void em_ctrl_t::handle_set_policy(em_bus_event_t *evt)
     }
 }
 
+void em_ctrl_t::send_multicast_autoconfig_renew()
+{
+    static const mac_address_t multi_addr = {0x01, 0x80, 0xc2, 0x00, 0x00, 0x13};
+    static const em_freq_band_t bands[] = {em_freq_band_24, em_freq_band_5, em_freq_band_6};
+    mac_address_t null_mac = {0};
+    em_t *al_em = get_al_node();
+
+    if ((al_em == NULL) || (memcmp(al_em->get_al_interface_mac(), null_mac, sizeof(mac_address_t)) == 0)) {
+        em_printfout("Cannot multicast Autoconfig Renew, controller AL node not ready");
+        return;
+    }
+
+    for (em_freq_band_t band : bands) {
+        if (static_cast<em_configuration_t *> (al_em)->send_autoconfig_renew_msg(multi_addr, band) < 0) {
+            em_printfout("Multicast Autoconfig Renew failed for band:%d", band);
+        }
+    }
+}
+
 void em_ctrl_t::handle_config_renew(em_bus_event_t *evt)
 {
     em_cmd_t *pcmd[EM_MAX_CMD] = {NULL};
     int num;
-    
+    mac_address_t null_mac = {0};
+
+    // A null radio asks all agents to onboard again, including ones with no radio node here yet
+    if (memcmp(reinterpret_cast<em_bus_event_type_cfg_renew_params_t *> (evt->u.raw_buff)->radio, null_mac, sizeof(mac_address_t)) == 0) {
+        send_multicast_autoconfig_renew();
+    }
+
     if ((num = m_data_model.analyze_config_renew(evt, pcmd)) > 0) {
         m_orch->submit_commands(pcmd, static_cast<unsigned int> (num));
     }

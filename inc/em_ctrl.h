@@ -480,6 +480,15 @@ public:
 	 * @note Ensure that the event structure is properly initialized before calling this function.
 	 */
 	void handle_config_renew(em_bus_event_t *evt);
+
+	/**!
+	 * @brief Multicasts an Autoconfig Renew on every band from the controller AL node.
+	 *
+	 * The per-radio renew command only reaches agents the controller already knows, which
+	 * a freshly restarted controller does not. This lets agents that are still configured
+	 * onboard again.
+	 */
+	void send_multicast_autoconfig_renew();
     
 	/**!
 	 * @brief Handles the station association event.

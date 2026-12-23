@@ -1808,13 +1808,16 @@ public:
 	 *
 	 * This function is responsible for sending a renewal message for auto-configuration.
 	 *
+	 * @param[in] dst Destination MAC, defaults to the agent AL MAC of this node's data model.
+	 * @param[in] band Frequency band to put in the message, defaults to the band of this node.
+	 *
 	 * @returns int
 	 * @retval 0 on success
 	 * @retval -1 on failure
 	 *
 	 * @note Ensure that the network interface is up before calling this function.
 	 */
-	int send_autoconfig_renew_msg();
+	int send_autoconfig_renew_msg(const unsigned char *dst = NULL, em_freq_band_t band = em_freq_band_unknown);
     
 	/**!
 	 * @brief Handles encrypted settings.

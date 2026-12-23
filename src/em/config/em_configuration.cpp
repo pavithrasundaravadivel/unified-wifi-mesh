@@ -647,7 +647,7 @@ void em_configuration_t::handle_state_topology_notify()
     set_state(em_state_agent_configured);
 }
 
-int em_configuration_t::send_autoconfig_renew_msg()
+int em_configuration_t::send_autoconfig_renew_msg(const unsigned char *dst, em_freq_band_t band)
 {
     unsigned char buff[MAX_EM_BUFF_SZ];
     char *errors[EM_MAX_TLV_MEMBERS] = {0};
@@ -663,7 +663,7 @@ int em_configuration_t::send_autoconfig_renew_msg()
     mac_addr_str_t mac_str;
     dm = get_data_model();
 
-    const unsigned char *dst_mac = dm->get_agent_al_interface_mac();
+    const unsigned char *dst_mac = (dst != NULL) ? dst : dm->get_agent_al_interface_mac();
     memcpy(tmp, dst_mac, sizeof(mac_address_t));
     tmp += sizeof(mac_address_t);
     len += static_cast<unsigned int> (sizeof(mac_address_t));
@@ -709,7 +709,7 @@ int em_configuration_t::send_autoconfig_renew_msg()
     tlv = reinterpret_cast<em_tlv_t *> (tmp);
     tlv->type = em_tlv_type_supported_freq_band;
     tlv->len = htons(sizeof(unsigned char));
-    freq_band = static_cast<em_freq_band_t> (get_band());
+    freq_band = (band != em_freq_band_unknown) ? band : static_cast<em_freq_band_t> (get_band());
     memcpy(&tlv->value, &freq_band, sizeof(unsigned char));
 
     tmp += (sizeof (em_tlv_t) + 1);
