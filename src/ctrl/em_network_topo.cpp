@@ -23,6 +23,8 @@
 #include <assert.h>
 #include <pthread.h>
 #include <cjson/cJSON.h>
+#include <array>
+#include <vector>
 #include "em_network_topo.h"
 #include "util.h"
 #include "dm_sta_list.h"
@@ -90,10 +92,59 @@ void em_network_topo_t::encode(cJSON *parent)
 	bh_obj = cJSON_GetObjectItem(dev_obj, "Backhaul");
 	child_obj = cJSON_AddArrayToObject(bh_obj, "Child");
 	for (i = 0; i < m_num_topologies; i++) {
-		if (child_obj != NULL) {
+		// A disconnected device is left out with everything behind it, it returns once it reconnects
+		if ((child_obj != NULL) && m_topology[i]->is_device_connected()) {
 			m_topology[i]->encode(child_obj);
 		}
 	}	
+}
+
+bool em_network_topo_t::is_device_connected()
+{
+	// The backhaul STA MAC is reported by the device, otherwise it is one of its radio MACs
+	std::vector<std::array<unsigned char, sizeof(mac_address_t)>> sta_macs;
+	const mac_address_t null_mac = {0};
+	bool has_bsta = false;
+	unsigned int i;
+
+	for (i = 0; i < m_data_model->m_num_bss; i++) {
+		em_bss_info_t *bss = &m_data_model->m_bss[i].m_bss_info;
+		if ((bss->id.haul_type == em_haul_type_backhaul) && (bss->vap_mode == em_vap_mode_sta)) {
+			has_bsta = true;
+			if (memcmp(bss->sta_mac, null_mac, sizeof(mac_address_t)) != 0) {
+				std::array<unsigned char, sizeof(mac_address_t)> mac;
+				memcpy(mac.data(), bss->sta_mac, sizeof(mac_address_t));
+				sta_macs.push_back(mac);
+			}
+		}
+	}
+	// A device without a backhaul STA is wired, there is no association to follow
+	if (has_bsta == false) {
+		return true;
+	}
+	for (i = 0; i < m_data_model->m_num_radios; i++) {
+		std::array<unsigned char, sizeof(mac_address_t)> mac;
+		memcpy(mac.data(), m_data_model->m_radio[i].get_radio_interface_mac(), sizeof(mac_address_t));
+		sta_macs.push_back(mac);
+	}
+
+	em_ctrl_t *ctrl = em_ctrl_t::get_em_ctrl_instance();
+	dm_easy_mesh_ctrl_t *dm_ctrl = (ctrl != NULL) ? reinterpret_cast<dm_easy_mesh_ctrl_t *>(ctrl->get_data_model(GLOBAL_NET_ID)) : NULL;
+	if (dm_ctrl == NULL) {
+		return false;
+	}
+
+	// The AP the device joined records it as an associated STA
+	for (dm_easy_mesh_t *dm = dm_ctrl->get_first_dm(); dm != NULL; dm = dm_ctrl->get_next_dm(dm)) {
+		for (auto &mac : sta_macs) {
+			for (dm_sta_t *sta = dm->get_first_sta(mac.data()); sta != NULL; sta = dm->get_next_sta(mac.data(), sta)) {
+				if (sta->m_sta_info.associated) {
+					return true;
+				}
+			}
+		}
+	}
+	return false;
 }
 
 em_network_topo_t *em_network_topo_t::find_topology_by_bh_associated(mac_address_t sta_mac)

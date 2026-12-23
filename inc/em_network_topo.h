@@ -46,6 +46,18 @@ public:
 	 *       within the network.
 	 */
 	em_network_topo_t *find_topology_by_bh_associated(mac_address_t sta);
+
+	/**!
+	 * @brief Tells whether the device of this topology node is currently connected.
+	 *
+	 * A device with a backhaul STA is connected while one of its radio MACs is recorded as an
+	 * associated STA by any known device. A device without a backhaul STA is wired and is
+	 * reported as connected as long as it is in the topology. encode() leaves out child
+	 * devices for which this returns false.
+	 *
+	 * @returns true if the device is connected, false otherwise.
+	 */
+	bool is_device_connected();
 	
 	/**!
 	 * @brief Finds the network topology associated with a given data model.

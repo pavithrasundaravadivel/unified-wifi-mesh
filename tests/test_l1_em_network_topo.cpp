@@ -673,6 +673,37 @@ TEST(em_network_topo_t, encode_device_model_for_root_and_child)
     EXPECT_EQ(g_network_topology, previous_topology);
 }
 
+TEST(em_network_topo_t, encode_omits_child_with_unassociated_backhaul_sta)
+{
+    dm_easy_mesh_t root_dm{};
+    init_dm_with_mac(&root_dm, 0x10, 0);
+
+    // The child has a backhaul STA but no associated STA record exists for it anywhere
+    dm_easy_mesh_t child_dm{};
+    init_dm_with_mac(&child_dm, 0x20, 0);
+    const mac_address_t bsta_mac = {0x02, 0x20, 0x00, 0x00, 0x00, 0x01};
+    const mac_address_t radio_mac = {0x02, 0x20, 0x00, 0x00, 0x00, 0x02};
+    const mac_address_t upstream_bssid = {0x02, 0x10, 0x00, 0x00, 0x00, 0x03};
+    configure_backhaul_sta_bss(child_dm, bsta_mac, radio_mac, upstream_bssid);
+
+    em_network_topo_t topology(&root_dm);
+    topology.add_network_topo(&child_dm);
+
+    em_network_topo_t *previous_topology = g_network_topology;
+    g_network_topology = &topology;
+
+    cJSON *obj = cJSON_CreateObject();
+    ASSERT_NE(obj, nullptr);
+    topology.encode(obj);
+
+    cJSON *children = cJSON_GetObjectItem(cJSON_GetObjectItem(cJSON_GetObjectItem(obj, "Device"), "Backhaul"), "Child");
+    ASSERT_TRUE(cJSON_IsArray(children));
+    EXPECT_EQ(cJSON_GetArraySize(children), 0);
+
+    cJSON_Delete(obj);
+    g_network_topology = previous_topology;
+}
+
 /**
  * @brief Verify encode() handles a child with a grandchild in the topology correctly
  *
