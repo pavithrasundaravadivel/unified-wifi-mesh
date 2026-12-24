@@ -45,7 +45,9 @@ void em_network_topo_t::encode(cJSON *parent)
 
 	dev_obj = cJSON_AddObjectToObject(parent, "Device");
 	// Root (controller) node has no model of its own; the collocated agent child reports it.
-	m_data_model->m_device.encode(dev_obj, true, this == g_network_topology);
+	bool is_root = (this == g_network_topology);
+	bool connected = is_root ? true : is_device_connected();
+	m_data_model->m_device.encode(dev_obj, true, is_root, &connected);
 
 	radio_list_obj = cJSON_AddArrayToObject(dev_obj, "RadioList");
 	for (i = 0; i < m_data_model->m_num_radios; i++) {
@@ -92,8 +94,7 @@ void em_network_topo_t::encode(cJSON *parent)
 	bh_obj = cJSON_GetObjectItem(dev_obj, "Backhaul");
 	child_obj = cJSON_AddArrayToObject(bh_obj, "Child");
 	for (i = 0; i < m_num_topologies; i++) {
-		// A disconnected device is left out with everything behind it, it returns once it reconnects
-		if ((child_obj != NULL) && m_topology[i]->is_device_connected()) {
+		if (child_obj != NULL) {
 			m_topology[i]->encode(child_obj);
 		}
 	}	
@@ -107,9 +108,19 @@ bool em_network_topo_t::is_device_connected()
 	bool has_bsta = false;
 	unsigned int i;
 
+	// The agent running next to the controller is never on a wireless backhaul
+	if (m_data_model->get_colocated()) {
+		return true;
+	}
+
 	for (i = 0; i < m_data_model->m_num_bss; i++) {
 		em_bss_info_t *bss = &m_data_model->m_bss[i].m_bss_info;
-		if ((bss->id.haul_type == em_haul_type_backhaul) && (bss->vap_mode == em_vap_mode_sta)) {
+		// A wired device still carries a disabled backhaul STA entry, only an enabled one counts
+		if ((bss->id.haul_type != em_haul_type_backhaul) || (bss->vap_mode != em_vap_mode_sta) || !bss->enabled) {
+			continue;
+		}
+		dm_radio_t *radio = m_data_model->get_radio(bss->ruid.mac);
+		if ((radio != NULL) && radio->m_radio_info.enabled) {
 			has_bsta = true;
 			if (memcmp(bss->sta_mac, null_mac, sizeof(mac_address_t)) != 0) {
 				std::array<unsigned char, sizeof(mac_address_t)> mac;

@@ -84,10 +84,12 @@ public:
 	 *
 	 * @param[in] obj The cJSON object to be encoded.
 	 * @param[in] summary A boolean flag indicating whether to provide a summary.
+	 * @param[in] skip_model When true, neither deviceModel nor Connected is emitted.
+	 * @param[in] connected When not NULL, emitted as "Connected" right after deviceModel.
 	 *
 	 * @note Ensure the cJSON object is properly initialized before calling this function.
 	 */
-	void encode(cJSON *obj, bool summary = false, bool skip_model = false);
+	void encode(cJSON *obj, bool summary = false, bool skip_model = false, const bool *connected = NULL);
 
     
 	/**!

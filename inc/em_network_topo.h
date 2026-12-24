@@ -52,8 +52,8 @@ public:
 	 *
 	 * A device with a backhaul STA is connected while one of its radio MACs is recorded as an
 	 * associated STA by any known device. A device without a backhaul STA is wired and is
-	 * reported as connected as long as it is in the topology. encode() leaves out child
-	 * devices for which this returns false.
+	 * reported as connected as long as it is in the topology. encode() publishes the
+	 * result as "Connected" next to deviceModel.
 	 *
 	 * @returns true if the device is connected, false otherwise.
 	 */

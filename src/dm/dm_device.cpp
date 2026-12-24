@@ -174,7 +174,7 @@ int dm_device_t::decode(const cJSON *obj, void *parent_id)
     }
     return 0;
 }
-void dm_device_t::encode(cJSON *obj, bool summary, bool skip_model)
+void dm_device_t::encode(cJSON *obj, bool summary, bool skip_model, const bool *connected)
 {
 	cJSON *bh_obj;
     mac_addr_str_t  mac_str;
@@ -188,6 +188,9 @@ void dm_device_t::encode(cJSON *obj, bool summary, bool skip_model)
             cJSON_AddStringToObject(obj, "deviceModel", "unknown");
         } else {
             cJSON_AddStringToObject(obj, "deviceModel", m_device_info.manufacturer_model);
+        }
+        if (connected != NULL) {
+            cJSON_AddBoolToObject(obj, "Connected", *connected);
         }
     }
 
