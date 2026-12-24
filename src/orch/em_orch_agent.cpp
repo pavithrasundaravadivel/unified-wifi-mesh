@@ -61,7 +61,21 @@ void em_orch_agent_t::orch_transient(em_cmd_t *pcmd, em_t *em)
         }
     }
 
-    if (pcmd->get_type() == em_cmd_type_dev_init &&
+    if ((pcmd->get_type() == em_cmd_type_cfg_renew) && (stats->time > EM_MAX_CMD_GEN_TTL) &&
+        (em->get_state() == em_state_agent_wsc_m2_pending)) {
+        // The controller answered the renew with silence to our M1, it may have restarted and no longer
+        // know this agent. Search for it again like at boot, for all radios so that none waits on a stale M1.
+        std::vector<em_t *> al_radios;
+        m_mgr->get_all_em_for_al_mac(em->get_data_model()->get_agent_al_interface_mac(), al_radios);
+        for (em_t *radio : al_radios) {
+            if (radio->get_state() == em_state_agent_wsc_m2_pending) {
+                radio->set_state(em_state_agent_unconfigured);
+            }
+        }
+        em_printfout("No M2 after the renew M1, searching for the controller again");
+    }
+
+    if (((pcmd->get_type() == em_cmd_type_dev_init) || (pcmd->get_type() == em_cmd_type_cfg_renew)) &&
         ((em->get_state() == em_state_agent_unconfigured) ||
          (em->get_state() == em_state_agent_1905_unconfigured) ||
          (em->get_state() == em_state_agent_autoconfig_rsp_pending))) {

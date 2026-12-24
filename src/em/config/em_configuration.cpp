@@ -736,7 +736,7 @@ int em_configuration_t::send_autoconfig_renew_msg(const unsigned char *dst, em_f
     }
 
     m_renew_tx_cnt++;
-    em_printfout("AutoConfig Renew (%d) Send Successful for %s freq band=%d\n", m_renew_tx_cnt, mac_str, get_band());
+    em_printfout("AutoConfig Renew (%d) Send Successful for %s freq band=%d\n", m_renew_tx_cnt, mac_str, freq_band);
 
     return static_cast<int> (len);
 }
