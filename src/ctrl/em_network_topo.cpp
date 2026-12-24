@@ -106,6 +106,7 @@ bool em_network_topo_t::is_device_connected()
 	std::vector<std::array<unsigned char, sizeof(mac_address_t)>> sta_macs;
 	const mac_address_t null_mac = {0};
 	bool has_bsta = false;
+	bool sta_known = false;
 	unsigned int i;
 
 	// The agent running next to the controller is never on a wireless backhaul
@@ -129,10 +130,6 @@ bool em_network_topo_t::is_device_connected()
 			}
 		}
 	}
-	// A device without a backhaul STA is wired, there is no association to follow
-	if (has_bsta == false) {
-		return true;
-	}
 	for (i = 0; i < m_data_model->m_num_radios; i++) {
 		std::array<unsigned char, sizeof(mac_address_t)> mac;
 		memcpy(mac.data(), m_data_model->m_radio[i].get_radio_interface_mac(), sizeof(mac_address_t));
@@ -141,21 +138,21 @@ bool em_network_topo_t::is_device_connected()
 
 	em_ctrl_t *ctrl = em_ctrl_t::get_em_ctrl_instance();
 	dm_easy_mesh_ctrl_t *dm_ctrl = (ctrl != NULL) ? reinterpret_cast<dm_easy_mesh_ctrl_t *>(ctrl->get_data_model(GLOBAL_NET_ID)) : NULL;
-	if (dm_ctrl == NULL) {
-		return false;
-	}
 
-	// The AP the device joined records it as an associated STA
-	for (dm_easy_mesh_t *dm = dm_ctrl->get_first_dm(); dm != NULL; dm = dm_ctrl->get_next_dm(dm)) {
+	// The AP the device joined records it as an STA, that record is what shows a wireless backhaul
+	for (dm_easy_mesh_t *dm = (dm_ctrl != NULL) ? dm_ctrl->get_first_dm() : NULL; dm != NULL; dm = dm_ctrl->get_next_dm(dm)) {
 		for (auto &mac : sta_macs) {
 			for (dm_sta_t *sta = dm->get_first_sta(mac.data()); sta != NULL; sta = dm->get_next_sta(mac.data(), sta)) {
+				sta_known = true;
 				if (sta->m_sta_info.associated) {
 					return true;
 				}
 			}
 		}
 	}
-	return false;
+
+	// A device never seen as an STA and without a backhaul STA is wired, there is no association to follow
+	return (sta_known == false) && (has_bsta == false);
 }
 
 em_network_topo_t *em_network_topo_t::find_topology_by_bh_associated(mac_address_t sta_mac)

@@ -50,10 +50,11 @@ public:
 	/**!
 	 * @brief Tells whether the device of this topology node is currently connected.
 	 *
-	 * A device with a backhaul STA is connected while one of its radio MACs is recorded as an
-	 * associated STA by any known device. A device without a backhaul STA is wired and is
-	 * reported as connected as long as it is in the topology. encode() publishes the
-	 * result as "Connected" next to deviceModel.
+	 * A device is connected while one of its radio MACs, or its reported backhaul STA MAC, is
+	 * recorded as an associated STA by any known device. A device that is recorded as an STA but
+	 * no longer associated, or that has an enabled backhaul STA and no record yet, is not
+	 * connected. Any other device is wired and reported as connected as long as it is in the
+	 * topology. encode() publishes the result as "Connected" next to deviceModel.
 	 *
 	 * @returns true if the device is connected, false otherwise.
 	 */
